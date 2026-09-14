@@ -22,12 +22,18 @@
 #   TIER_IV_L2O_ORIGIN_LON  Longitude of the map's projection origin.
 #                           Both are required together. The tool's `map=`
 #                           Hydra config is what actually carries the CRS
-#                           origin (MGRS grid or lat/lon) for a given map --
-#                           it is NOT just a label for the input file. When
-#                           both are set, this script generates a throwaway
-#                           map config with this origin and points the tool
-#                           at it. When unset, the run falls back to the
-#                           tool's bundled `example` map config (see its
+#                           origin for a given map -- it is NOT just a label
+#                           for the input file. When both are set, this
+#                           script converts the lat/lon to an `mgrs_grid` +
+#                           `offset` pair (using the tool's own `mgrs`
+#                           library) and generates a throwaway map config
+#                           with it -- NOT a bare `lat_lon` origin, which
+#                           silently breaks `analyze`'s position
+#                           cross-validation (every check off by
+#                           |MGRSProjector.forward(origin)|, tens of km; see
+#                           the comment above where this config is written).
+#                           When unset, the run falls back to the tool's
+#                           bundled `example` map config (see its
 #                           conf/map/example.yaml for the origin that
 #                           implies) and prints a loud warning, since that
 #                           origin is almost certainly wrong for your map.
@@ -104,6 +110,17 @@ fi
 
 cp "$input_map" "$output_dir/$input_name"
 
+# The upstream image includes CARLA as an extra.  Its current wheel is
+# x86_64-only, so any non-x86_64 host must request the x86_64 image
+# explicitly. (Verify with `docker image inspect l2o-convert:local
+# --format '{{.Architecture}}'` after the first build if this ever changes.)
+# Built before the origin-resolution step below, which needs to run a
+# throwaway `python` in this same image.
+(
+  cd "$work_dir"
+  DOCKER_DEFAULT_PLATFORM="$target_platform" docker compose --profile convert build convert
+)
+
 # The tool's `map=` Hydra option selects a config that carries the CRS
 # origin (MGRS grid or lat/lon) for the map being converted -- it does not
 # just label the input file. Passing an arbitrary/unmatched name here (or
@@ -120,26 +137,59 @@ extra_mount_args=()
 if [[ -n "$origin_lat" && -n "$origin_lon" ]]; then
   custom_conf_dir="$output_dir/.map-conf"
   mkdir -p "$custom_conf_dir/map"
-  # The tool reads the origin from two independently-parsed places that
-  # disagree on field names: resolve_projection_from_hydra() (main
-  # conversion) reads `lat_lon: {latitude, longitude, altitude}`, while
-  # PreprocessOperation.from_hydra_config() (always runs, even with no
-  # preprocessing ops configured) reads a separate top-level `origin:
-  # {lat, lon}`. Both blocks are written so either code path finds it.
+
+  # The map config MUST use `mgrs_grid` + `offset`, not a bare `lat_lon`
+  # origin, even though `lat_lon` alone converts and looks fine at first.
+  # Root cause (verified by instrumenting the tool directly): `convert`
+  # writes XODR coordinates in the raw MGRSProjector frame, which does NOT
+  # zero out at the given origin (MGRSProjector.forward(origin) is nonzero
+  # -- tens of kilometers, generally). `convert`'s optional COORDINATE_OFFSET
+  # correction only activates when the map config supplies `mgrs_grid` +
+  # `offset`; for a bare `lat_lon` origin it stays inactive, so the XODR is
+  # left in that raw frame. `analyze`'s validator, however, UNCONDITIONALLY
+  # subtracts MGRSProjector.forward(origin) from the Lanelet2 side to
+  # reconcile frames. With a bare `lat_lon` origin those two behaviors
+  # disagree, and every position cross-check fails by very close to
+  # |MGRSProjector.forward(origin)| -- reproduced here as a ~62.5km
+  # "position mismatch" on 13/13 stop lines against the Lanelet2 official
+  # sample map at origin (49.0, 8.4). Supplying `mgrs_grid` + a matching
+  # `offset` makes `convert` apply the same correction `analyze` assumes,
+  # and the mismatches disappear (verified: 13/13 -> 0/13 on that map).
+  # Both values are computed here from the given lat/lon using the tool's
+  # own `mgrs` library and `MGRSProjector`, so they're always internally
+  # consistent with what `analyze` will independently recompute.
+  read -r mgrs_grid mgrs_offset_x mgrs_offset_y < <(
+    docker run --rm "${platform_args[@]+"${platform_args[@]}"}" \
+      --entrypoint python l2o-convert:local -c "
+import mgrs, lanelet2
+from autoware_lanelet2_extension_python.projection import MGRSProjector
+from autoware_lanelet2_to_opendrive.projection import latlon_to_lanelet2_origin
+lat, lon = $origin_lat, $origin_lon
+grid = mgrs.MGRS().toMGRS(lat, lon, MGRSPrecision=5)[:5]
+fwd = MGRSProjector(latlon_to_lanelet2_origin(lat, lon)).forward(
+    lanelet2.core.GPSPoint(lat, lon, 0.0))
+print(grid, fwd.x, fwd.y)
+" 2>/dev/null | tail -1
+  )
+  if [[ -z "$mgrs_grid" ]]; then
+    echo "ERROR: failed to derive mgrs_grid/offset from TIER_IV_L2O_ORIGIN_LAT/LON -- see docker output above" >&2
+    exit 70
+  fi
+
   cat > "$custom_conf_dir/map/${map_group}.yaml" <<EOF
 # Generated by run-lanelet2-opendrive-baseline.sh for $input_name (run $run_id).
-lat_lon:
-  latitude: $origin_lat
-  longitude: $origin_lon
-  altitude: $origin_alt
-origin:
-  lat: $origin_lat
-  lon: $origin_lon
+# mgrs_grid + offset (not lat_lon) -- see the comment above this block's
+# generation in run-lanelet2-opendrive-baseline.sh for why.
+mgrs_grid: $mgrs_grid
+offset:
+  x: $mgrs_offset_x
+  y: $mgrs_offset_y
+  z: $origin_alt
 EOF
   extra_mount_args=(-v "$custom_conf_dir:/custom-conf:ro")
   map_override="map=$map_group"
   hydra_searchpath_arg="hydra.searchpath=[file:///custom-conf]"
-  origin_summary="lat=$origin_lat lon=$origin_lon alt=$origin_alt"
+  origin_summary="lat=$origin_lat lon=$origin_lon alt=$origin_alt (mgrs_grid=$mgrs_grid offset=$mgrs_offset_x,$mgrs_offset_y)"
 else
   if [[ -n "$origin_lat" || -n "$origin_lon" ]]; then
     echo "WARNING: TIER_IV_L2O_ORIGIN_LAT and TIER_IV_L2O_ORIGIN_LON must both be set; ignoring the one that was provided." >&2
@@ -149,15 +199,6 @@ else
   hydra_searchpath_arg=""
   origin_summary="<not supplied; used bundled 'example' map config>"
 fi
-
-# The upstream image includes CARLA as an extra.  Its current wheel is
-# x86_64-only, so any non-x86_64 host must request the x86_64 image
-# explicitly. (Verify with `docker image inspect l2o-convert:local
-# --format '{{.Architecture}}'` after the first build if this ever changes.)
-(
-  cd "$work_dir"
-  DOCKER_DEFAULT_PLATFORM="$target_platform" docker compose --profile convert build convert
-)
 
 # None of these three stages use `set -e` fail-fast: the converter can exit
 # non-zero after already writing a usable .xodr (e.g. a later internal
