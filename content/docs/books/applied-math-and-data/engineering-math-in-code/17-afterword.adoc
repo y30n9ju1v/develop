@@ -72,7 +72,6 @@ _link:../[전체 목차] · 이전: link:../16-contour-integration-and-residues/
 == 다음 걸음을 위한 안내
 
 * **엄밀한 수학적 기초**: 이 사이트의 `linalg-in-lean4`, `mathlib-mathematics`에서 컴퓨터 증명 도우미 Lean4로 증명의 엄밀성을 다져보세요.
-* **현대 컴퓨터 과학의 한계**: `lambda-calculus-and-computability`, `godels-incompleteness-theorems`, `p-vs-np`, `shannon-information-theory`에서 계산과 정보의 위대한 경계선들을 탐험해 보세요.
 
 [NOTE]
 ====

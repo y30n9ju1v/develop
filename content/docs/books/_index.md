@@ -21,13 +21,6 @@ AI와 함께 쓴 학습 기록입니다. 폴더 경로와 달리 이 목록은 *
 
 계산의 한계와 구조를 이해하고, 알고리즘·정보·수학을 더 엄밀하게 생각하는 법을 다룹니다.
 
-- **[Category Theory for Programmers](category-theory-and-fp/category-theory-for-programmers/)** — 프로그래밍의 합성과 타입을 범주론의 언어로 연결하는 한국어 번역 자료
-- **[함수형 프로그래밍으로 보는 비동기의 근간](category-theory-and-fp/fp-backbone-of-async/)** — Python async/await와 TypeScript Promise를 Functor·Applicative·Monad 관점으로 해석하는 실습서
-- **[람다 계산법과 계산 가능성](category-theory-and-fp/lambda-calculus-and-computability/)** — 람다 계산, 튜링 기계, 정지 문제로 계산 가능한 것의 경계를 이해하고, 커리-하워드 대응으로 프로그램과 증명이 같음을 보는 입문서
-- **[함수형 사고로 알고리즘 다시 보기](category-theory-and-fp/functional-thinking-for-algorithms/)** — 재귀·귀납·불변식으로 정렬, 자료구조, 동적 계획법, 그래프 알고리즘을 설명하는 책
-- **[P vs NP](category-theory-and-fp/p-vs-np/)** — 다항 시간, 환원, NP-완전성과 미해결 문제의 의미를 실험과 함께 다루는 입문서
-- **[정보 이론 (섀넌)](category-theory-and-fp/shannon-information-theory/)** — 엔트로피·압축·채널 용량·오류 정정을 실제 계산으로 확인하는 책
-- **[괴델의 불완전성 정리](category-theory-and-fp/godels-incompleteness-theorems/)** — 괴델 수, 자기지시, 불완전성과 정지 문제의 연결을 따라가는 입문서
 - **[증명보다 계산이 먼저다: 공업수학을 코드로 다시 배우기](applied-math-and-data/engineering-math-in-code/)** — 미분방정식·선형대수·푸리에·복소해석을 계산과 수치 검증으로 먼저 배우는 공업수학 책
 
 ## 시스템·언어·하드웨어
@@ -74,12 +67,3 @@ AI와 함께 쓴 학습 기록입니다. 폴더 경로와 달리 이 목록은 *
 - **[AsciiDoc 제대로 배우기](web-development/asciidoc-getting-started/)** — 문서 구조, include, 코드 조각 재사용으로 실행 가능한 기술 문서를 작성하는 입문서
 - **[Playwright와 크로미움 익스텐션으로 배우는 하이브리드 자동화](web-development/playwright-extension-hybrid-automation/)** — 연습용 사이트에서 브라우저 자동화와 확장 프로그램 기반 보조를 설계·검증하는 실습서
 - **[미니 정적 사이트 생성기로 배우는 TypeScript](web-development/typescript-mini-ssg/)** — 타입 안전한 Markdown 처리와 빌드를 통해 TypeScript의 실전 타입 설계를 익히는 책
-
-## 순서가 있는 시리즈
-
-아래 책들은 앞 권의 산출물을 이어받으므로 권 번호 순서로 읽는 편이 좋습니다.
-
-- **[nand2npu 1권: Lean4로 증명하며 게이트에서 컴퓨터까지](nand2npu-series/nand2npu-cpu/)** — 게이트에서 CPU·컴파일러·OS까지를 Lean4 증명과 MLIR/CIRCT 출력으로 쌓는 출발점
-- **[nand2npu 2권: NPU에서 미니 GPU로](nand2npu-series/nand2npu-gpu/)** — 1권의 CPU 위에 SIMT 코어와 메모리·동기화 모델을 확장하는 책
-- **[nand2npu 3권: NPU로 이미지 처리하고 마리오 플레이하기](nand2npu-series/nand2npu-vision/)** — NPU 설계와 강화학습 정책망 추론을 결합해 이미지·게임 작업을 실행하는 책
-- **[nand2npu 4권: NPU에서 트랜스포머로](nand2npu-series/nand2npu-transformer/)** — GPU·NPU 구성 요소를 재사용해 어텐션과 미니 트랜스포머 추론을 구현하는 책

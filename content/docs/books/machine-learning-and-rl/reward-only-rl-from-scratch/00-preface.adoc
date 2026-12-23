@@ -14,7 +14,7 @@ _link:../[전체 목차] · 다음: link:../01-supervised-vs-reward/[1장: 지�
 
 == 이 책이 메우는 구멍
 
-link:../../nand2npu-series/nand2npu-vision/[nand2npu 3권: NPU로 이미지 처리하고 마리오 플레이하기]은 서문에서 아주 명확한 경계선을 하나 긋습니다.
+nand2npu 3권: NPU로 이미지 처리하고 마리오 플레이하기는 서문에서 아주 명확한 경계선을 하나 긋습니다.
 
 [quote]
 ____
